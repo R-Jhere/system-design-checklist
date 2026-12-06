@@ -263,7 +263,7 @@ user_sub = validate_oidc_claims(verify_jwks_sig(tokens["id_token"]), MY_CLIENT_I
       tenMark: `**1. Historical Problem & Protocol Layering:**
 Before OAuth, apps requested raw user passwords cleanly violating Least Privilege. OAuth 2.0 solved **Delegated Authorization** via scoped Access Tokens, while **OpenID Connect (OIDC)** standardized **Authentication** on top using signed JWT ID Tokens.
 
-**2. Deep Contrast (`OAuth 2.0` vs `OIDC`):**
+**2. Deep Contrast (\`OAuth 2.0\` vs \`OIDC\`):**
 Detail Access Token vs ID Token (always JWT), scopes (\`calendar.read\` vs \`openid profile\`), identity key (\`(iss, sub)\` instead of mutable email), and security assertions.
 
 **3. Authorization Code + PKCE Flow Walkthrough:**

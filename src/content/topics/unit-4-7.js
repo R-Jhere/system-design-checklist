@@ -252,7 +252,7 @@ Plain HTTP transmits credentials and cookies cleanly readable and modifiable by 
 **2. PKI & X.509 Certificate Verification:**
 Browsers trust built-in Root CAs -> verify Certificate signature chains -> confirm \`SAN\` matches requested domain -> check expiry & \`CertificateVerify\` private-key proof before sending sensitive payloads.
 
-**3. TLS 1.3 Hybrid Handshake (`1-RTT`) Walkthrough:**
+**3. TLS 1.3 Hybrid Handshake (\`1-RTT\`) Walkthrough:**
 \`ClientHello\` sends cipher list + \`ECDHE key_share\` -> \`ServerHello\` returns chosen cipher + server \`key_share\`, derives handshake keys immediately, sends encrypted Certificate + \`CertificateVerify\` + \`Finished\` -> Client checks certificate & sends \`Finished\` + encrypted HTTP data using **Forward-Secret AEAD Symmetric Encryption** (\`AES-GCM\`).
 
 **4. Production Notes:**

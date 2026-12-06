@@ -70,16 +70,23 @@ const unit40 = {
         caption: "Match your dominant query access pattern directly to the specialized storage engine.",
         walkthrough: "Look at each leaf branch: Financial ACID joins stay in SQL, while opaque ID lookup (KV), flexible trees (Document), append streams (Column-Family), and multi-hop links (Graph) fit their respective NoSQL engine.",
         chart: `flowchart TD
-    Q{"Primary Data & Access Pattern?"} -->|Strict Joins & Money ACID| SQL["Relational SQL\nPostgreSQL / MySQL"]
-    Q -->|O(1) Lookup by Unique Key| KV["1. Key-Value\nRedis · DynamoDB"]
-    Q -->|Flexible Nested JSON Trees| DOC["2. Document\nMongoDB · Firestore"]
-    Q -->|Massive Ordered Append Streams| COL["3. Column-Family\nCassandra · HBase"]
-    Q -->|Multi-Hop Relationship Traversal| GR["4. Graph DB\nNeo4j · Neptune"]
+    subgraph ROW1["Transactional & Low-Latency Stores"]
+      direction LR
+      SQL["Relational SQL (PostgreSQL)\nStrict ACID & Joins"]
+      KV["1. Key-Value (Redis / DynamoDB)\nDirect Key Lookup (O(1))"]
+      DOC["2. Document (MongoDB)\nFlexible Nested JSON"]
+    end
 
-    classDef q fill:#171717,color:#ffe45c,stroke:#171717,stroke-width:2px;
+    subgraph ROW2["Write Streams & Deep Relationships"]
+      direction LR
+      COL["3. Column-Family (Cassandra)\nPartition + Sorted Append Logs"]
+      GR["4. Graph DB (Neo4j)\nMulti-Hop Edge Traversals"]
+    end
+
+    ROW1 ~~~ ROW2
+
     classDef s fill:#ffd6e0,color:#171717,stroke:#171717,stroke-width:2px;
     classDef n fill:#d9f8c4,color:#171717,stroke:#171717,stroke-width:2px;
-    class Q q;
     class SQL s;
     class KV,DOC,COL,GR n;`
       }
