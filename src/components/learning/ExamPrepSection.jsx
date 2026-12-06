@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ChevronDown, FileQuestion, GraduationCap } from "lucide-react";
-import { FormattedText } from "../../utils/formatText.jsx";
+import { FormattedText, InlineText } from "../../utils/formatText.jsx";
 
 export default function ExamPrepSection({ practiceQuestions = [], pyqs = [], examAnswers }) {
   const [openHints, setOpenHints] = useState({});
@@ -33,14 +33,14 @@ export default function ExamPrepSection({ practiceQuestions = [], pyqs = [], exa
                   </div>
                   <span className="q-source-note">{q.sourceLabel || "Practice Question — Generated From Official Syllabus"}</span>
                 </div>
-                <p className="question-text">{q.question}</p>
+                <p className="question-text"><InlineText text={q.question} /></p>
                 {q.hint && (
                   <div className="hint-wrap">
                     <button type="button" className="hint-toggle" onClick={() => toggleHint(idx)}>
                       {openHints[idx] ? "HIDE ANSWER OUTLINE" : "SHOW ANSWER OUTLINE"}
                       <ChevronDown size={13} className={openHints[idx] ? "rotated" : ""} />
                     </button>
-                    {openHints[idx] && <p className="hint-text">{q.hint}</p>}
+                    {openHints[idx] && <p className="hint-text"><InlineText text={q.hint} /></p>}
                   </div>
                 )}
               </li>
@@ -72,7 +72,7 @@ export default function ExamPrepSection({ practiceQuestions = [], pyqs = [], exa
           <div className="two-mark-list">
             {examAnswers.twoMark.map((item, idx) => (
               <div className="two-mark-item" key={idx}>
-                <strong>Q{idx + 1}. {item.question}</strong>
+                <strong>Q{idx + 1}. <InlineText text={item.question} /></strong>
                 <FormattedText text={item.answer} />
               </div>
             ))}

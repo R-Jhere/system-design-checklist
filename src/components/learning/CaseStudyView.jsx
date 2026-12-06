@@ -1,6 +1,6 @@
 import React from "react";
 import MermaidDiagram from "../common/MermaidDiagram.jsx";
-import { FormattedText } from "../../utils/formatText.jsx";
+import { FormattedText, InlineText } from "../../utils/formatText.jsx";
 
 function StringList({ title, items }) {
   if (!items?.length) return null;
@@ -8,7 +8,7 @@ function StringList({ title, items }) {
     <div className="sub-block">
       <h3>{title}</h3>
       <ul className="lesson-list">
-        {items.map((item, idx) => <li key={idx}>{item}</li>)}
+        {items.map((item, idx) => <li key={idx}><InlineText text={item} /></li>)}
       </ul>
     </div>
   );
@@ -25,7 +25,7 @@ export function CaseStudyWalkthroughView({ walkthrough }) {
           <div className="pros-box">
             <h3>Functional Requirements</h3>
             <ul className="lesson-list">
-              {w.functionalRequirements.map((item, idx) => <li key={idx}>{item}</li>)}
+              {w.functionalRequirements.map((item, idx) => <li key={idx}><InlineText text={item} /></li>)}
             </ul>
           </div>
         )}
@@ -33,7 +33,7 @@ export function CaseStudyWalkthroughView({ walkthrough }) {
           <div className="callout-box accent-blue">
             <strong>Non-Functional Requirements</strong>
             <ul className="lesson-list">
-              {w.nonFunctionalRequirements.map((item, idx) => <li key={idx}>{item}</li>)}
+              {w.nonFunctionalRequirements.map((item, idx) => <li key={idx}><InlineText text={item} /></li>)}
             </ul>
           </div>
         )}
@@ -59,7 +59,7 @@ export function CaseStudyWalkthroughView({ walkthrough }) {
                   <tr key={idx}>
                     <td><span className="code-lang-pill">{api.method}</span></td>
                     <td><code className="inline-code">{api.endpoint}</code></td>
-                    <td>{api.purpose}</td>
+                    <td><InlineText text={api.purpose} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -85,7 +85,7 @@ export function CaseStudyWalkthroughView({ walkthrough }) {
                   <tr key={idx}>
                     <td><strong>{row.entity}</strong></td>
                     <td><code className="inline-code">{row.fields}</code></td>
-                    <td>{row.notes}</td>
+                    <td><InlineText text={row.notes} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -101,7 +101,7 @@ export function CaseStudyWalkthroughView({ walkthrough }) {
             {w.components.map((comp, idx) => (
               <div className="component-card" key={idx}>
                 <strong>{comp.name}</strong>
-                <p>{comp.responsibility}</p>
+                <p><InlineText text={comp.responsibility} /></p>
               </div>
             ))}
           </div>
@@ -115,16 +115,20 @@ export function CaseStudyWalkthroughView({ walkthrough }) {
             <div className="callout-box accent-yellow" key={idx}>
               <strong>{flow.flowName}</strong>
               <ol className="lesson-list ordered">
-                {flow.steps?.map((s, sIdx) => <li key={sIdx}>{s}</li>)}
+                {flow.steps?.map((s, sIdx) => <li key={sIdx}><InlineText text={s} /></li>)}
               </ol>
             </div>
           ))}
         </div>
       )}
 
+      <StringList title="Scaling Strategy" items={w.scalingStrategy} />
+      <StringList title="Caching Strategy" items={w.cachingStrategy} />
       <StringList title="Caching & Scaling Strategy" items={w.scalingAndCaching} />
       <StringList title="Failure Handling & Resilience" items={w.failureHandling} />
+      <StringList title="Bottlenecks" items={w.bottlenecks} />
       <StringList title="Security & Reliability" items={w.securityAndReliability} />
+      <StringList title="Future Improvements" items={w.futureImprovements} />
     </div>
   );
 }
@@ -150,6 +154,7 @@ export function WorkedSubCasesView({ cases }) {
                 chart={sub.diagram.chart}
                 title={sub.diagram.title || `${sub.title} Diagram`}
                 caption={sub.diagram.caption}
+                walkthrough={sub.diagram.walkthrough}
               />
             )}
             {sub.flowSummary && (

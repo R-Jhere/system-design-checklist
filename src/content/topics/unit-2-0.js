@@ -3,8 +3,8 @@ const unit20 = {
   unitId: "unit-2",
   title: "All five SOLID principles (SRP, OCP, LSP, ISP, DIP)",
   difficulty: "Intermediate",
-  estimatedMinutes: 35,
-  keywords: ["solid", "srp", "ocp", "lsp", "isp", "dip", "object oriented design", "clean architecture"],
+  estimatedMinutes: 40,
+  keywords: ["solid", "srp", "ocp", "lsp", "isp", "dip", "object oriented design", "dependency inversion"],
   syllabusAlignment: [
     "Single Responsibility Principle (SRP)",
     "Open/Closed Principle (OCP)",
@@ -16,347 +16,768 @@ const unit20 = {
   sections: {
     introduction: {
       summary:
-        "When you build a small student project with 2 classes, almost any design works. When a system grows to 50 classes and requirements change every week, poorly structured classes become fragile—changing one feature breaks three unrelated features. **SOLID** is a set of five object-oriented design principles that keep code modular, easy to extend, and safe to change.",
+        "When you write a 100-line class project, almost any class design feels fine. Once a real codebase grows to dozens of classes and requirements change every month, rigid code breaks in surprising places—changing how you store orders breaks PDF invoices, and adding UPI payments breaks credit card checkout.\n\n**SOLID** is a set of five practical object-oriented design principles that tell you **where to draw boundaries** between classes and interfaces so new features plug in safely instead of forcing risky edits everywhere.",
       learningObjectives: [
-        "Explain what each letter of SOLID stands for in simple everyday words.",
-        "Spot SOLID violations in real code (fragile if/else chains, bloated interfaces, tight coupling).",
-        "Refactor bad object-oriented designs into clean, maintainable implementations for all 5 principles.",
-        "Write structured 2-mark, 5-mark, and 10-mark university exam answers with code and diagrams."
+        "Explain the real engineering problem solved by each of SRP, OCP, LSP, ISP, and DIP.",
+        "Spot tight coupling, fragile `if/else` chains, broken inheritance, and bloated interfaces in code.",
+        "Refactor bad designs into clean, extensible C++, Python, and C implementations.",
+        "Draw and explain SOLID class and dependency diagrams for 5-mark and 10-mark exam answers."
       ]
     },
 
     prerequisites: [
       {
         topic: "Four OOP Pillars (unit-1-0)",
-        reason: "SOLID builds directly on encapsulation, abstraction, inheritance, and polymorphism."
+        reason: "SOLID relies on abstraction, encapsulation, inheritance, and polymorphism (virtual dispatch)."
       },
       {
         topic: "Clean Coding & Code Smells (unit-1-2)",
-        reason: "Recognizing smells like God Classes and long conditionals helps you see why SOLID is needed."
+        reason: "Code smells like God Classes and repeated conditionals are often symptoms of SOLID violations."
       }
     ],
 
     whyNeeded: {
       problem:
-        "Imagine building an e-commerce app where one `Order` class calculates prices, writes SQL queries, formats PDF invoices, AND hardcodes Stripe payments. When the business adds UPI payments or changes database tables, you must edit the core `Order` class again and again—risking bugs in working pricing logic.",
+        "Suppose you build an `OrderService` that calculates invoice totals, hardcodes `new MySQLDatabase()` inside its methods, checks customer discounts with a growing `if/else` chain, and formats HTML emails. Now three realistic changes arrive:\n1. Management switches the database from MySQL to PostgreSQL.\n2. Marketing adds a new `STUDENT` discount tier.\n3. QA wants fast unit tests without booting a live database server.\n\nBecause every concern is wired directly inside `OrderService`, every change forces you to reopen and edit core business code—creating merge conflicts and regressions.",
       solution:
-        "The five SOLID principles separate responsibilities (**SRP**), let you add new behaviors without rewriting tested code (**OCP**), ensure subclasses never surprise callers (**LSP**), keep interfaces lean (**ISP**), and connect components through abstractions instead of rigid concrete classes (**DIP**)."
+        "SOLID decouples *what* your core business logic wants to do from *how* external tools or future variants do it. **SRP** keeps each class focused on one actor/reason to change. **OCP** lets new variants plug in via new classes. **LSP** guarantees subclasses honor parent promises. **ISP** keeps interfaces lean. **DIP** points dependencies toward abstractions rather than concrete databases or SDKs."
     },
 
     analogy: {
-      title: "A Modern Home With Standardized Electrical Wall Sockets",
+      title: "Standardized Electrical Wall Sockets in a Home",
       story:
-        "Think about the electrical sockets in your home:\n\n- **SRP:** The toaster only toasts bread, the fridge only cools food, and the breaker box only protects circuits—none of them tries to do all three jobs.\n- **OCP:** When you buy a new laptop charger, you plug it into the existing wall socket without breaking open the wall to rewire your house.\n- **LSP:** Any certified 3-pin appliance (lamp, fan, charger) safely fits the socket and works without blowing a fuse.\n- **ISP:** A desk lamp only uses a simple 2-pin power plug—it is not forced to wire up an industrial 3-phase factory connector it does not need.\n- **DIP:** Your house wiring connects to a standard socket interface, not permanently soldered inside a single brand of lamp.",
+        "Imagine if your refrigerator, phone charger, and desk lamp were permanently soldered directly into the copper wires inside your living room wall. Buying a new laptop charger would require chiseling open plaster and rewiring the wall—and removing the fridge could short-circuit the lights.\n\nInstead, homes use standardized wall sockets:\n- **SRP:** The fridge cools food, the lamp gives light, and the circuit breaker protects wiring—each device owns one job.\n- **OCP:** Buying a new appliance means plugging it into an existing outlet without breaking open the wall.\n- **LSP:** Any certified 3-pin device works safely when plugged in without tripping or blowing up expectations.\n- **ISP:** A small phone charger uses a compact 2-pin socket rather than an oversized industrial 3-phase factory plug.\n- **DIP:** House wiring terminates at an abstract socket contract rather than hardwiring to one appliance brand.",
       mapping:
-        "In software, **wall sockets** are interfaces/abstractions, **appliances** are concrete implementations, and **rewiring the wall** is modifying tested core code every time a requirement changes."
+        "**Wall socket** = interface / abstract class. **Appliances** = concrete implementations (`MySQLRepository`, `UpiGateway`). **Chiseling open the wall** = modifying tested core business classes whenever a new requirement or vendor arrives."
     },
 
     simpleExplanation:
-      "Here is all of **SOLID** in plain English before looking at the formal rules:\n\n1. **S — Single Responsibility Principle (SRP):** Give each class or module *one clear reason to change*. If billing rules change, only the billing class should change—not the email sender or database logger.\n\n2. **O — Open/Closed Principle (OCP):** When adding a new payment mode or discount rule, you should *plug in a new class* instead of editing a giant `if / else` ladder inside existing tested code.\n\n3. **L — Liskov Substitution Principle (LSP):** If your code expects a parent type (like `Bird` or `Notification`), every child class (`Sparrow`, `EmailNotification`) must behave safely as a true drop-in replacement—never breaking expectations or throwing surprise errors.\n\n4. **I — Interface Segregation Principle (ISP):** Never force a class to implement huge interfaces packed with methods it does not use. Split one fat interface into small, focused ones.\n\n5. **D — Dependency Inversion Principle (DIP):** High-level business logic (like `CheckoutService`) should depend on an abstraction (like `PaymentGateway`), not directly on a low-level concrete tool (like `MySQLDatabase` or `StripeSDK`). That way you can swap tools cleanly.",
+      "Let us understand each of the five principles concretely before looking at the formal rules:\n\n1. **S — Single Responsibility Principle (SRP):**\nSuppose one `StudentReport` class calculates pass/fail grades, builds HTML tables, AND executes SQL `INSERT` queries. When the exam board changes passing marks, when UI designers redesign HTML, or when DBAs rename a SQL column, three completely different teams edit the exact same file. **SRP fixes this** by splitting those three responsibilities into `GradeCalculator`, `ReportHtmlFormatter`, and `StudentRepository`, giving each class one cohesive reason to change.\n\n2. **O — Open/Closed Principle (OCP):**\nSuppose `DiscountCalculator` uses `if tier == 'REGULAR': ... elif tier == 'PREMIUM': ...`. Every seasonal promo (`STUDENT`, `FESTIVAL`, `VIP`) forces you to edit `DiscountCalculator` itself, risking bugs in existing tiers. **OCP fixes this** by defining a `DiscountRule` contract (`apply(amount)`) so each new tier is a *new class* rather than a modification to existing code.\n\n3. **L — Liskov Substitution Principle (LSP):**\nIf a function `make_bird_fly(bird)` trusts that every `Bird` subclass can fly, creating `Penguin(Bird)` and throwing `NotImplementedError('Penguins cannot fly!')` inside `fly()` breaks callers at runtime. Inheritance must preserve **behavioral contracts**, not just share nouns. **LSP fixes this** by separating `FlyingBird` from base `Bird` so every `FlyingBird` genuinely supports `fly()`.\n\n4. **I — Interface Segregation Principle (ISP):**\nSuppose a huge `OfficeMachine` interface declares `print()`, `scan()`, and `fax()`. A cheap desk `BasicPrinter` is forced to implement dummy `scan()` and `fax()` methods that crash if called. **ISP fixes this** by splitting the bloated interface into focused capabilities (`Printable`, `Scannable`, `Faxable`).\n\n5. **D — Dependency Inversion Principle (DIP):**\nSuppose `OrderService` directly instantiates `MySQLDatabase` inside `place_order()`. Now `OrderService` (high-level business logic) is trapped by a low-level database detail: you cannot migrate to PostgreSQL or pass a fast in-memory mock in tests without changing `OrderService`. **DIP fixes this** by making `OrderService` depend on an `OrderRepository` abstraction injected through its constructor, while `MySQLRepository` and `PostgresRepository` implement that abstraction.",
 
     formalDefinition:
-      "**SOLID** is an acronym coined from Robert C. Martin's object-oriented design principles (naming credited to Michael Feathers):\n\n- **SRP:** A class should have one, and only one, reason to change (one cohesive responsibility/actor).\n- **OCP:** Software entities (classes, modules, functions) should be *open for extension*, but *closed for modification*.\n- **LSP (Barbara Liskov):** Objects of a superclass shall be replaceable with objects of its subclasses without breaking the correctness of the program.\n- **ISP:** Clients should not be forced to depend upon interfaces they do not use.\n- **DIP:** High-level modules should not depend on low-level modules; both should depend on abstractions. Abstractions should not depend on details; details should depend on abstractions.",
+      "**SOLID** is an acronym summarizing five foundational principles of object-oriented design compiled by Robert C. Martin (acronym coined by Michael Feathers):\n\n- **SRP (Single Responsibility Principle):** A class or module should have one, and only one, reason to change (cohesion around one actor/concern).\n- **OCP (Open/Closed Principle):** Software entities should be *open for extension*, yet *closed for modification*.\n- **LSP (Liskov Substitution Principle — Barbara Liskov):** Let property `P(x)` hold true for objects `x` of type `T`. Then `P(y)` must also hold true for objects `y` of subtype `S` (subtypes must safely substitute for base types without altering expected correctness).\n- **ISP (Interface Segregation Principle):** Clients should not be forced to depend upon interfaces they do not use.\n- **DIP (Dependency Inversion Principle):** High-level modules should not depend on low-level modules; both should depend on abstractions. Abstractions should not depend on details; details should depend on abstractions.",
 
     howItWorks: [
       {
-        step: "1. Isolate Responsibilities (SRP)",
-        detail: "Identify different stakeholders or reasons a class changes (e.g., finance team rules vs database schema vs UI formatting) and split them into separate classes."
+        step: "Step 1 — Separate Actors & Responsibilities (SRP)",
+        detail: "Ask: *Who requests changes to this class?* Separate business calculations, presentation formatting, and database I/O into distinct cohesive classes."
       },
       {
-        step: "2. Introduce Polymorphic Extension Points (OCP)",
-        detail: "Replace growing `if/else` or `switch` chains over types with a shared interface/base contract so new variants live in new classes."
+        step: "Step 2 — Replace Type Conditionals With Polymorphism (OCP)",
+        detail: "Identify `if/else` or `switch` chains branching on entity types (`CARD`, `UPI`, `WALLET`). Extract a shared abstract interface and move each branch into its own class."
       },
       {
-        step: "3. Honor Behavioral Contracts (LSP)",
-        detail: "Verify that every subclass keeps the preconditions, postconditions, and expected behavior of its parent—never throwing unsupported exceptions for inherited methods."
+        step: "Step 3 — Verify Behavioral Substitutability (LSP)",
+        detail: "Ensure every subclass keeps the parent's promise—never weaken postconditions, tighten preconditions, or throw `UnsupportedOperation` for inherited methods."
       },
       {
-        step: "4. Split Fat Contracts by Client Need (ISP)",
-        detail: "Break large multi-role interfaces (e.g., `Machine` with print/scan/fax) into small capability interfaces (`Printer`, `Scanner`) so simple classes only implement what applies."
+        step: "Step 4 — Split Fat Interfaces Into Role Contracts (ISP)",
+        detail: "Group methods by what each caller actually uses (`Printable` vs `Scannable`) so simple classes only depend on relevant contracts."
       },
       {
-        step: "5. Inject Abstractions Rather Than Concrete Tools (DIP)",
-        detail: "Pass dependencies (database repositories, payment clients) into high-level services via constructors/parameters matching an interface rather than instantiating concrete classes with `new` inside business logic."
+        step: "Step 5 — Invert Dependencies via Constructor Injection (DIP)",
+        detail: "Define repository/gateway abstractions owned by the business layer, accept them via constructor arguments, and wire concrete tools (`MySQLRepository`, `StripeGateway`) at application startup."
       }
     ],
 
     diagrams: [
       {
-        title: "Dependency Inversion & Open/Closed Architecture (Class View)",
-        caption: "CheckoutService depends on the PaymentProcessor abstraction rather than concrete Stripe or UPI classes, allowing new payment methods without touching CheckoutService.",
+        title: "OCP & DIP In Action — Payment Gateway Class Diagram",
+        caption: "CheckoutService depends solely on the PaymentProcessor interface; new payment methods extend behavior without modifying CheckoutService.",
+        walkthrough: "Notice the arrow directions: CheckoutService points to the PaymentProcessor interface (dependency), while concrete implementations point UPWARD via dashed realization arrows to implement PaymentProcessor—inverting the traditional dependency direction.",
         chart: `classDiagram
     class CheckoutService {
       -PaymentProcessor processor
-      +processOrder(amount)
+      +CheckoutService(PaymentProcessor p)
+      +processOrder(double amount) bool
     }
     class PaymentProcessor {
       <<interface>>
-      +pay(amount)
+      +pay(double amount) bool
     }
     class UpiProcessor {
-      +pay(amount)
+      +pay(double amount) bool
     }
     class CardProcessor {
-      +pay(amount)
+      +pay(double amount) bool
     }
-    CheckoutService --> PaymentProcessor : depends on abstraction (DIP)
-    PaymentProcessor <|.. UpiProcessor : extends behavior (OCP)
-    PaymentProcessor <|.. CardProcessor : extends behavior (OCP)`
+    class WalletProcessor {
+      +pay(double amount) bool
+    }
+    CheckoutService --> PaymentProcessor : uses abstraction (DIP)
+    PaymentProcessor <|.. UpiProcessor : implements (OCP)
+    PaymentProcessor <|.. CardProcessor : implements (OCP)
+    PaymentProcessor <|.. WalletProcessor : implements (OCP)`
       },
       {
-        title: "How All Five SOLID Principles Fit Together",
-        caption: "Each principle addresses a distinct structural failure mode in growing software systems.",
-        chart: `flowchart LR
-    S["SRP\nOne reason to change\nSplit bloated classes"] --> O["OCP\nAdd via extension\nAvoid editing tested code"]
-    O --> L["LSP\nSafe substitution\nSubclasses honor contracts"]
-    L --> I["ISP\nLean interfaces\nNo forced unused methods"]
-    I --> D["DIP\nDepend on abstractions\nPlug-and-play dependencies"]`
+        title: "Before vs After — Tightly Coupled vs Decoupled SOLID Design",
+        caption: "Comparing direct low-level coupling (left) with inverted abstraction boundaries (right).",
+        walkthrough: "In the pink tight-coupling flow, OrderService directly creates MySQLDatabase and StripeSDK, making database swaps or unit tests impossible without editing OrderService. In the green SOLID flow, OrderService talks only to abstractions (OrderRepository, PaymentGateway) so concrete tools plug in cleanly.",
+        chart: `flowchart TD
+    subgraph TIGHT["Before: Violates SRP, OCP & DIP"]
+      direction TB
+      O1["OrderService\n(Business + SQL + Email)"] --> M1["new MySQLDatabase()"]
+      O1 --> S1["new StripeSDK()"]
+    end
+
+    subgraph CLEAN["After: Decoupled SOLID Architecture"]
+      direction TB
+      O2["OrderService\n(Pure Order Rules Only)"] --> I1["OrderRepository\n(Abstraction)"]
+      O2 --> I2["PaymentGateway\n(Abstraction)"]
+      I1 -.->|"Implemented by"| D1["MySQLRepo / PostgresRepo / MockRepo"]
+      I2 -.->|"Implemented by"| D2["StripeGateway / UpiGateway"]
+    end
+
+    classDef badNode fill:#ffd6e0,stroke:#171717,stroke-width:2px,color:#171717;
+    classDef coreNode fill:#ffe45c,stroke:#171717,stroke-width:2px,color:#171717;
+    classDef absNode fill:#cfeaff,stroke:#171717,stroke-width:2px,color:#171717;
+    classDef implNode fill:#d9f8c4,stroke:#171717,stroke-width:2px,color:#171717;
+    class O1,M1,S1 badNode;
+    class O2 coreNode;
+    class I1,I2 absNode;
+    class D1,D2 implNode;`
       }
     ],
 
     practicalExample: {
       scenario:
-        "Below are five focused **Bad Design vs Improved Design** refactoring examples—one for each SOLID principle—so you can see exactly what breaks in practice and how each principle fixes it.",
+        "Below are **five concrete Bad Design vs Improved Design examples**—one for every SOLID principle—implemented in **C++**, **Python**, and **C** (where meaningful) so you see both the structural problem and the clean refactored solution.",
       walkthrough:
-        "Read each of the five examples in the section below carefully. Notice a common theme: none of the bad designs cause syntax errors! They fail only when requirements evolve—when you add a new discount type, add a new bird or document type, or switch databases during testing."
+        "Pay close attention to why each bad design passes compilation yet fails when requirements evolve, and notice how C achieves SRP, OCP, and DIP using structs and function pointers while C++ and Python use classes and abstract interfaces."
     },
 
     badVsGoodExamples: [
       {
         principle: "1. Single Responsibility Principle (SRP)",
-        language: "javascript",
-        problem: "A `StudentReport` class both computes final grades AND saves files to disk AND formats HTML emails.",
-        badTitle: "Violates SRP (Three Unrelated Responsibilities)",
-        badCode: `class StudentReport {
-  calculateGrade(marks) {
-    return marks >= 40 ? "PASS" : "FAIL";
-  }
-
-  formatHtml(student, grade) {
-    return \`<h1>\${student.name}: \${grade}</h1>\`;
-  }
-
-  saveToDatabase(student, grade) {
-    // SQL INSERT query directly inside report class
-  }
+        problem: "A `StudentReport` module calculates exam pass/fail grades, formats HTML output, AND saves records to a database all inside one place.",
+        languages: {
+          c: {
+            badTitle: "Violates SRP in C (One Function/Module Does Math, HTML & DB)",
+            badCode: `void process_student_report(const char *name, int marks) {
+  const char *grade = (marks >= 40) ? "PASS" : "FAIL";
+  printf("<h1>%s: %s</h1>\\n", name, grade);
+  // Also opens SQL connection and runs INSERT INTO reports...
 }`,
-        whyBad:
-          "If grading policy changes, email styling changes, OR the database changes, developers must edit the exact same `StudentReport` file—causing merge conflicts and accidental regressions.",
-        goodTitle: "Follows SRP (Separated Cohesive Classes)",
-        goodCode: `class GradeCalculator {
-  calculate(marks) {
+            whyBad:
+              "Grading policy changes, HTML redesigns, and SQL table changes all require editing `process_student_report()`, and you cannot test grading math without triggering I/O.",
+            goodTitle: "Follows SRP in C (Focused Single-Purpose Functions)",
+            goodCode: `const char* calculate_grade(int marks) {
+  return (marks >= 40) ? "PASS" : "FAIL";
+}
+
+void format_html_report(char *out, size_t max_len, const char *name, const char *grade) {
+  snprintf(out, max_len, "<h1>%s: %s</h1>", name, grade);
+}
+
+int save_student_report(const char *name, const char *grade) {
+  // Isolated persistence logic only
+  return 1;
+}`,
+            whyGood:
+              "Each C function handles one distinct responsibility, making `calculate_grade` completely pure and independently testable.",
+            keyLines: [
+              "`calculate_grade` knows nothing about HTML or SQL.",
+              "Each module changes for only one reason."
+            ]
+          },
+          cpp: {
+            badTitle: "Violates SRP in C++ (Three Unrelated Reasons to Change)",
+            badCode: `class StudentReport {
+public:
+  std::string calculateGrade(int marks) {
     return marks >= 40 ? "PASS" : "FAIL";
   }
-}
+  std::string formatHtml(const std::string& name, const std::string& grade) {
+    return "<h1>" + name + ": " + grade + "</h1>";
+  }
+  void saveToDatabase(const std::string& name, const std::string& grade) {
+    // Direct SQL connection & INSERT query inside report class
+  }
+};`,
+            whyBad:
+              "Exam rules, HTML markup, and SQL schema all live in `StudentReport`, causing merge conflicts and brittle coupling.",
+            goodTitle: "Follows SRP in C++ (Three Cohesive Classes)",
+            goodCode: `class GradeCalculator {
+public:
+  std::string calculate(int marks) const {
+    return marks >= 40 ? "PASS" : "FAIL";
+  }
+};
 
 class ReportHtmlFormatter {
-  format(student, grade) {
-    return \`<h1>\${student.name}: \${grade}</h1>\`;
+public:
+  std::string format(const std::string& name, const std::string& grade) const {
+    return "<h1>" + name + ": " + grade + "</h1>";
   }
-}
+};
 
 class StudentRepository {
-  saveGrade(studentId, grade) {
-    // Persistence logic isolated here
+public:
+  void saveGrade(const std::string& name, const std::string& grade) {
+    // Only persistence code lives here
   }
-}`,
-        whyGood:
-          "Each class has **one reason to change**. You can test `GradeCalculator` purely in memory without touching a database or HTML strings."
+};`,
+            whyGood:
+              "Each class has one clear stakeholder and can evolve or be unit-tested independently.",
+            keyLines: [
+              "`GradeCalculator::calculate` has zero DB or HTML dependencies.",
+              "Swapping HTML for PDF only touches `ReportHtmlFormatter`."
+            ]
+          },
+          python: {
+            badTitle: "Violates SRP in Python (God Class Mixing Domain, HTML & SQL)",
+            badCode: `class StudentReport:
+    def calculate_grade(self, marks: int) -> str:
+        return "PASS" if marks >= 40 else "FAIL"
+
+    def format_html(self, name: str, grade: str) -> str:
+        return f"<h1>{name}: {grade}</h1>"
+
+    def save_to_database(self, name: str, grade: str) -> None:
+        # Directly opens SQLite/MySQL connection and executes INSERT
+        pass`,
+            whyBad:
+              "Any change to pass criteria, template styling, or DB driver edits the same `StudentReport` class.",
+            goodTitle: "Follows SRP in Python (Separated Single-Responsibility Classes)",
+            goodCode: `class GradeCalculator:
+    def calculate(self, marks: int) -> str:
+        return "PASS" if marks >= 40 else "FAIL"
+
+
+class ReportHtmlFormatter:
+    def format(self, name: str, grade: str) -> str:
+        return f"<h1>{name}: {grade}</h1>"
+
+
+class StudentRepository:
+    def save_grade(self, name: str, grade: str) -> None:
+        # Isolated database persistence only
+        pass`,
+            whyGood:
+              "Each class encapsulates one cohesive responsibility and changes for only one reason.",
+            keyLines: [
+              "`GradeCalculator` can be tested with simple `assert` calls in milliseconds.",
+              "Database changes remain isolated inside `StudentRepository`."
+            ]
+          }
+        }
       },
       {
         principle: "2. Open/Closed Principle (OCP)",
-        language: "javascript",
-        problem: "An e-commerce checkout calculates discounts for different user tiers (`REGULAR`, `PREMIUM`, and soon `STUDENT`).",
-        badTitle: "Violates OCP (Must Modify Existing Function for Every New Tier)",
-        badCode: `class DiscountCalculator {
-  getDiscount(customerType, amount) {
-    if (customerType === "REGULAR") return amount * 0.05;
-    if (customerType === "PREMIUM") return amount * 0.20;
-    // Adding STUDENT requires editing this tested class!
-    return 0;
-  }
+        problem: "An e-commerce checkout applies tier-based discounts (`REGULAR`, `PREMIUM`) and must frequently add new campaigns (`STUDENT`, `VIP`) without breaking tested code.",
+        languages: {
+          c: {
+            badTitle: "Violates OCP in C (Growing switch/if-else Chain)",
+            badCode: `double calculate_discount(const char *tier, double amount) {
+  if (strcmp(tier, "REGULAR") == 0) return amount * 0.05;
+  if (strcmp(tier, "PREMIUM") == 0) return amount * 0.20;
+  // Adding STUDENT requires modifying this tested function!
+  return 0.0;
 }`,
-        whyBad:
-          "Every new discount campaign forces you to reopen and edit `DiscountCalculator`, risking bugs in existing `REGULAR` or `PREMIUM` tiers.",
-        goodTitle: "Follows OCP (Extend by Adding New Discount Rules)",
-        goodCode: `class RegularDiscount {
-  apply(amount) { return amount * 0.05; }
-}
+            whyBad:
+              "Every new campaign modifies `calculate_discount`, risking regressions in existing tiers.",
+            goodTitle: "Follows OCP in C (Extend via Function Pointer Rule Struct)",
+            goodCode: `typedef double (*DiscountFn)(double amount);
 
-class PremiumDiscount {
-  apply(amount) { return amount * 0.20; }
-}
+double regular_discount(double amount) { return amount * 0.05; }
+double premium_discount(double amount) { return amount * 0.20; }
+// Added later without touching calculate_discount:
+double student_discount(double amount) { return amount * 0.15; }
 
-// New requirement added WITHOUT modifying DiscountCalculator:
-class StudentDiscount {
-  apply(amount) { return amount * 0.15; }
-}
+double calculate_discount(DiscountFn rule, double amount) {
+  return rule(amount);
+}`,
+            whyGood:
+              "C achieves OCP cleanly with function pointers: `calculate_discount` never needs editing when new discount functions are added.",
+            keyLines: [
+              "`DiscountFn` acts as a polymorphic extension point in plain C.",
+              "`student_discount` extends behavior without modifying `calculate_discount`."
+            ]
+          },
+          cpp: {
+            badTitle: "Violates OCP in C++ (String Conditionals Inside Calculator)",
+            badCode: `class DiscountCalculator {
+public:
+  double calculate(const std::string& tier, double amount) {
+    if (tier == "REGULAR") return amount * 0.05;
+    if (tier == "PREMIUM") return amount * 0.20;
+    // Must reopen and edit this class for every new tier
+    return 0.0;
+  }
+};`,
+            whyBad:
+              "Adding a new tier forces editing and retesting `DiscountCalculator` every single time.",
+            goodTitle: "Follows OCP in C++ (Abstract Base Class Extension)",
+            goodCode: `class DiscountRule {
+public:
+  virtual ~DiscountRule() = default;
+  virtual double apply(double amount) const = 0;
+};
+
+class RegularDiscount : public DiscountRule {
+public:
+  double apply(double amount) const override { return amount * 0.05; }
+};
+
+// New tier added as a separate class without touching DiscountCalculator:
+class StudentDiscount : public DiscountRule {
+public:
+  double apply(double amount) const override { return amount * 0.15; }
+};
 
 class DiscountCalculator {
-  getDiscount(strategy, amount) {
-    return strategy.apply(amount);
+public:
+  double calculate(const DiscountRule& rule, double amount) const {
+    return rule.apply(amount);
   }
-}`,
-        whyGood:
-          "`DiscountCalculator` is **closed for modification** (never edited when new tiers arrive) yet **open for extension** by passing a new discount object implementing `apply(amount)`."
+};`,
+            whyGood:
+              "`DiscountCalculator` is closed for modification yet open to unlimited new `DiscountRule` subclasses.",
+            keyLines: [
+              "Pure virtual `apply()` enforces the contract at compile time.",
+              "New discounts live in separate classes, minimizing regression risk."
+            ]
+          },
+          python: {
+            badTitle: "Violates OCP in Python (Hardcoded elif Chain)",
+            badCode: `class DiscountCalculator:
+    def calculate(self, tier: str, amount: float) -> float:
+        if tier == "REGULAR":
+            return amount * 0.05
+        elif tier == "PREMIUM":
+            return amount * 0.20
+        # Adding STUDENT forces editing this tested method!
+        return 0.0`,
+            whyBad:
+              "Every new campaign adds another branch here, bloating one function and risking typos in old branches.",
+            goodTitle: "Follows OCP in Python (ABC Polymorphic Extension)",
+            goodCode: `from abc import ABC, abstractmethod
+
+
+class DiscountRule(ABC):
+    @abstractmethod
+    def apply(self, amount: float) -> float:
+        pass
+
+
+class RegularDiscount(DiscountRule):
+    def apply(self, amount: float) -> float:
+        return amount * 0.05
+
+
+class StudentDiscount(DiscountRule):
+    def apply(self, amount: float) -> float:
+        return amount * 0.15
+
+
+class DiscountCalculator:
+    def calculate(self, rule: DiscountRule, amount: float) -> float:
+        return rule.apply(amount)`,
+            whyGood:
+              "Passing any `DiscountRule` object lets you extend pricing rules cleanly without editing `DiscountCalculator`.",
+            keyLines: [
+              "`DiscountCalculator.calculate` stays 2 lines forever.",
+              "Each discount rule is tiny, isolated, and easy to verify."
+            ]
+          }
+        }
       },
       {
         principle: "3. Liskov Substitution Principle (LSP)",
-        language: "javascript",
-        problem: "Modeling birds or shapes where a subclass breaks an assumption promised by its parent class.",
-        badTitle: "Violates LSP (Penguin Throws Surprise Error for Bird.fly())",
-        badCode: `class Bird {
-  fly() { return "Flying high!"; }
-}
+        problem: "A simulation expects every `Bird` subtype to work safely when passed to `makeBirdFly(bird)`, until `Penguin` breaks the contract.",
+        languageNote:
+          "C does not have built-in classes, inheritance hierarchies, or virtual subtype substitution (`Penguin extends Bird`), so LSP is demonstrated in **C++ and Python**. In C, avoid LSP-style bugs by not forcing incompatible structs to share function pointers that crash on unsupported operations.",
+        languages: {
+          cpp: {
+            badTitle: "Violates LSP in C++ (Penguin Throws Exception on Inherited fly())",
+            badCode: `class Bird {
+public:
+  virtual ~Bird() = default;
+  virtual std::string fly() { return "Flying high!"; }
+};
 
-class Penguin extends Bird {
-  fly() {
-    throw new Error("Penguins cannot fly!");
+class Penguin : public Bird {
+public:
+  std::string fly() override {
+    throw std::logic_error("Penguins cannot fly!");
   }
-}
+};
 
-function makeBirdFly(bird) {
-  return bird.fly(); // Crashes if passed a Penguin!
+void makeBirdFly(Bird& bird) {
+  std::cout << bird.fly(); // Crashes if passed a Penguin!
 }`,
-        whyBad:
-          "`makeBirdFly` trusts any `Bird` can `fly()`. Passing a `Penguin` crashes the program—meaning `Penguin` is NOT a safe substitute for `Bird`.",
-        goodTitle: "Follows LSP (Model Shared Capabilities Accurately)",
-        goodCode: `class Bird {
-  eat() { return "Eating..."; }
-}
+            whyBad:
+              "Even though `Penguin` compiles as a `Bird`, passing it to `makeBirdFly` crashes at runtime—violating the parent's behavioral guarantee.",
+            goodTitle: "Follows LSP in C++ (Separate Flying Capability)",
+            goodCode: `class Bird {
+public:
+  virtual ~Bird() = default;
+  virtual std::string eat() { return "Eating..."; }
+};
 
-class FlyingBird extends Bird {
-  fly() { return "Flying high!"; }
-}
+class FlyingBird : public Bird {
+public:
+  virtual std::string fly() { return "Flying high!"; }
+};
 
-class Sparrow extends FlyingBird {}
-class Penguin extends Bird {
-  swim() { return "Swimming fast!"; }
-}
+class Sparrow : public FlyingBird {};
+class Penguin : public Bird {
+public:
+  std::string swim() { return "Swimming fast!"; }
+};
 
-function makeBirdFly(flyingBird) {
-  return flyingBird.fly(); // Only accepts birds that genuinely fly
+void makeBirdFly(FlyingBird& bird) {
+  std::cout << bird.fly(); // Only accepts birds that truly fly
 }`,
-        whyGood:
-          "Every `FlyingBird` subclass (`Sparrow`, `Eagle`) guarantees `fly()` works without crashing, and `Penguin` is still a valid `Bird` without broken promises."
+            whyGood:
+              "Every `FlyingBird` subtype safely supports `fly()`, while `Penguin` remains a valid `Bird` without broken promises.",
+            keyLines: [
+              "`makeBirdFly` accepts `FlyingBird&` instead of generic `Bird&`.",
+              "Zero runtime exceptions for unsupported inherited behavior."
+            ]
+          },
+          python: {
+            badTitle: "Violates LSP in Python (Subclass Breaks Caller Assumption)",
+            badCode: `class Bird:
+    def fly(self) -> str:
+        return "Flying high!"
+
+
+class Penguin(Bird):
+    def fly(self) -> str:
+        raise NotImplementedError("Penguins cannot fly!")
+
+
+def make_bird_fly(bird: Bird) -> str:
+    return bird.fly()  # Crashes when given Penguin()`,
+            whyBad:
+              "Callers written against `Bird` cannot safely substitute `Penguin`, forcing ugly `isinstance(bird, Penguin)` checks everywhere.",
+            goodTitle: "Follows LSP in Python (Accurate Capability Hierarchy)",
+            goodCode: `class Bird:
+    def eat(self) -> str:
+        return "Eating..."
+
+
+class FlyingBird(Bird):
+    def fly(self) -> str:
+        return "Flying high!"
+
+
+class Sparrow(FlyingBird):
+    pass
+
+
+class Penguin(Bird):
+    def swim(self) -> str:
+        return "Swimming fast!"
+
+
+def make_bird_fly(bird: FlyingBird) -> str:
+    return bird.fly()`,
+            whyGood:
+              "Subclasses strictly uphold their parent class contract—zero surprise `NotImplementedError` failures.",
+            keyLines: [
+              "`Sparrow` is a valid `FlyingBird`; `Penguin` is a valid `Bird`.",
+              "Callers never need defensive `if isinstance(...)` checks."
+            ]
+          }
+        }
       },
       {
         principle: "4. Interface Segregation Principle (ISP)",
-        language: "javascript",
-        problem: "A multi-function office printer interface includes `print()`, `scan()`, and `fax()`, which breaks simple home printers.",
-        badTitle: "Violates ISP (Fat Interface Forces Dummy Methods)",
-        badCode: `// Conceptual contract: Machine = { print, scan, fax }
-class BasicInkjetPrinter {
-  print(doc) { return \`Printing \${doc}\`; }
-  scan() { throw new Error("Scan not supported"); }
-  fax() { throw new Error("Fax not supported"); }
-}`,
-        whyBad:
-          "`BasicInkjetPrinter` is forced to define `scan()` and `fax()` just to satisfy a bloated contract, polluting the codebase with unused/throwing methods.",
-        goodTitle: "Follows ISP (Focused Role Interfaces)",
-        goodCode: `// Split into small capability contracts:
-// Printable = { print }, Scannable = { scan }, Faxable = { fax }
+        problem: "A bloated `OfficeMachine` interface mixes `print()`, `scan()`, and `fax()`, forcing a basic printer to implement unsupported methods.",
+        languageNote:
+          "C has no built-in `interface` or pure virtual class contracts, so ISP is shown in **C++ and Python**. In C, the equivalent practice is keeping header files and driver callback structs small (e.g., separate `PrinterOps` and `ScannerOps` structs instead of one giant ops table).",
+        languages: {
+          cpp: {
+            badTitle: "Violates ISP in C++ (Fat Pure-Virtual Interface)",
+            badCode: `class OfficeMachine {
+public:
+  virtual ~OfficeMachine() = default;
+  virtual void printDoc(const std::string& doc) = 0;
+  virtual void scanDoc(const std::string& doc) = 0;
+  virtual void faxDoc(const std::string& doc) = 0;
+};
 
-class BasicInkjetPrinter {
-  print(doc) { return \`Printing \${doc}\`; }
-}
+class BasicPrinter : public OfficeMachine {
+public:
+  void printDoc(const std::string& doc) override { /* prints */ }
+  void scanDoc(const std::string&) override { throw std::logic_error("Unsupported"); }
+  void faxDoc(const std::string&) override { throw std::logic_error("Unsupported"); }
+};`,
+            whyBad:
+              "`BasicPrinter` is forced to implement `scanDoc` and `faxDoc` just to compile, and changing `faxDoc`'s signature forces recompiling `BasicPrinter`!",
+            goodTitle: "Follows ISP in C++ (Small Role-Specific Interfaces)",
+            goodCode: `class Printable {
+public:
+  virtual ~Printable() = default;
+  virtual void printDoc(const std::string& doc) = 0;
+};
 
-class AllInOneOfficePrinter {
-  print(doc) { return \`Printing \${doc}\`; }
-  scan(doc) { return \`Scanning \${doc}\`; }
-  fax(doc) { return \`Faxing \${doc}\`; }
-}`,
-        whyGood:
-          "Each printer only implements the capabilities it genuinely supports. Clients needing only printing depend only on `Printable`."
+class Scannable {
+public:
+  virtual ~Scannable() = default;
+  virtual void scanDoc(const std::string& doc) = 0;
+};
+
+class BasicPrinter : public Printable {
+public:
+  void printDoc(const std::string& doc) override { /* prints cleanly */ }
+};
+
+class AllInOnePrinter : public Printable, public Scannable {
+public:
+  void printDoc(const std::string& doc) override { /* prints */ }
+  void scanDoc(const std::string& doc) override { /* scans */ }
+};`,
+            whyGood:
+              "Each class depends only on the exact capabilities it supports—no dummy stubs or unused dependencies.",
+            keyLines: [
+              "`BasicPrinter` only inherits `Printable`.",
+              "Multiple interface inheritance in C++ lets `AllInOnePrinter` combine roles cleanly."
+            ]
+          },
+          python: {
+            badTitle: "Violates ISP in Python (Bloated Abstract Base Class)",
+            badCode: `from abc import ABC, abstractmethod
+
+
+class OfficeMachine(ABC):
+    @abstractmethod
+    def print_doc(self, doc: str) -> None: pass
+    @abstractmethod
+    def scan_doc(self, doc: str) -> None: pass
+    @abstractmethod
+    def fax_doc(self, doc: str) -> None: pass
+
+
+class BasicPrinter(OfficeMachine):
+    def print_doc(self, doc: str) -> None:
+        print(f"Printing {doc}")
+    def scan_doc(self, doc: str) -> None:
+        raise NotImplementedError("Cannot scan")
+    def fax_doc(self, doc: str) -> None:
+        raise NotImplementedError("Cannot fax")`,
+            whyBad:
+              "Simple printers carry dead stub methods, breaking both ISP and LSP.",
+            goodTitle: "Follows ISP in Python (Focused Capability Interfaces)",
+            goodCode: `from abc import ABC, abstractmethod
+
+
+class Printable(ABC):
+    @abstractmethod
+    def print_doc(self, doc: str) -> None: pass
+
+
+class Scannable(ABC):
+    @abstractmethod
+    def scan_doc(self, doc: str) -> None: pass
+
+
+class BasicPrinter(Printable):
+    def print_doc(self, doc: str) -> None:
+        print(f"Printing {doc}")
+
+
+class AllInOnePrinter(Printable, Scannable):
+    def print_doc(self, doc: str) -> None:
+        print(f"Printing {doc}")
+    def scan_doc(self, doc: str) -> None:
+        print(f"Scanning {doc}")`,
+            whyGood:
+              "Each device implements only what it actually provides, keeping client code clean and predictable.",
+            keyLines: [
+              "Small role interfaces eliminate dummy `NotImplementedError` overrides.",
+              "Functions needing only printing accept `Printable`."
+            ]
+          }
+        }
       },
       {
         principle: "5. Dependency Inversion Principle (DIP)",
-        language: "javascript",
-        problem: "A notification service hardcodes `GmailClient` directly inside itself.",
-        badTitle: "Violates DIP (High-Level Logic Hardwired to Low-Level Detail)",
-        badCode: `class GmailClient {
-  sendEmail(to, msg) { /* SMTP call */ }
-}
-
-class OrderNotifier {
-  constructor() {
-    this.mailer = new GmailClient(); // Tight coupling!
-  }
-  notify(user, message) {
-    this.mailer.sendEmail(user.email, message);
-  }
+        problem: "An `OrderService` directly creates and calls a concrete `MySQLDatabase` inside `placeOrder()`, making database swaps and unit testing impossible without modifying `OrderService`.",
+        languages: {
+          c: {
+            badTitle: "Violates DIP in C (Order Logic Hardwired to MySQL Function)",
+            badCode: `void place_order(int order_id, double total) {
+  // Business rule directly calls concrete low-level MySQL helper:
+  mysql_save_order(order_id, total);
 }`,
-        whyBad:
-          "You cannot switch to AWS SES, SMS alerts, or a fake test double in unit tests without rewriting `OrderNotifier`.",
-        goodTitle: "Follows DIP (Depend on Abstraction via Dependency Injection)",
-        goodCode: `// Abstraction contract: sender must expose send(recipient, message)
-class EmailSender {
-  send(recipient, message) { /* SMTP / SES call */ }
-}
+            whyBad:
+              "`place_order` cannot run with PostgreSQL or an in-memory test double unless you rewrite `place_order` itself.",
+            goodTitle: "Follows DIP in C (Pass Abstract Repository Port Struct)",
+            goodCode: `typedef struct {
+  void (*save_order)(int order_id, double total);
+} OrderRepository;
 
-class SmsSender {
-  send(recipient, message) { /* SMS API call */ }
-}
+void mysql_save_impl(int id, double total) { /* SQL INSERT */ }
+void mock_save_impl(int id, double total) { /* store in RAM for tests */ }
 
-class OrderNotifier {
-  constructor(messageSender) {
-    this.messageSender = messageSender; // Injected abstraction
-  }
-  notify(recipient, message) {
-    this.messageSender.send(recipient, message);
-  }
+void place_order(const OrderRepository *repo, int order_id, double total) {
+  if (total <= 0) return;
+  repo->save_order(order_id, total); // Depends only on abstraction!
 }`,
-        whyGood:
-          "`OrderNotifier` knows nothing about SMTP or SMS internals. Swapping channels or passing a mock sender in tests takes zero edits to `OrderNotifier`."
+            whyGood:
+              "Passing `OrderRepository*` lets production pass MySQL/Postgres and tests pass `mock_save_impl` with zero changes to `place_order`.",
+            keyLines: [
+              "`OrderRepository` struct acts as an interface boundary in C.",
+              "Business rules stay independent of SQL driver libraries."
+            ]
+          },
+          cpp: {
+            badTitle: "Violates DIP in C++ (OrderService Instantiates MySQLDatabase Directly)",
+            badCode: `class MySQLDatabase {
+public:
+  void saveOrder(int orderId, double total) { /* MySQL query */ }
+};
+
+class OrderService {
+  MySQLDatabase db; // Tightly coupled to low-level MySQL detail!
+public:
+  void placeOrder(int orderId, double total) {
+    db.saveOrder(orderId, total);
+  }
+};`,
+            whyBad:
+              "Moving from MySQL to PostgreSQL or running unit tests without a running MySQL server forces changes inside `OrderService`.",
+            goodTitle: "Follows DIP in C++ (Inject OrderRepository Abstraction)",
+            goodCode: `class OrderRepository {
+public:
+  virtual ~OrderRepository() = default;
+  virtual void saveOrder(int orderId, double total) = 0;
+};
+
+class MySQLOrderRepository : public OrderRepository {
+public:
+  void saveOrder(int orderId, double total) override { /* MySQL query */ }
+};
+
+class InMemoryOrderRepository : public OrderRepository {
+public:
+  void saveOrder(int orderId, double total) override { /* Save in vector for unit tests */ }
+};
+
+class OrderService {
+  OrderRepository& repo; // High-level depends on abstraction
+public:
+  explicit OrderService(OrderRepository& repository) : repo(repository) {}
+  void placeOrder(int orderId, double total) {
+    if (total <= 0) return;
+    repo.saveOrder(orderId, total);
+  }
+};`,
+            whyGood:
+              "Both `OrderService` and `MySQLOrderRepository` depend on the `OrderRepository` abstraction—dependency direction is inverted!",
+            keyLines: [
+              "`explicit OrderService(OrderRepository& repository)` uses constructor dependency injection.",
+              "Unit tests pass `InMemoryOrderRepository` with zero database setup."
+            ]
+          },
+          python: {
+            badTitle: "Violates DIP in Python (OrderService Hardwires MySQLDatabase)",
+            badCode: `class MySQLDatabase:
+    def save_order(self, order_id: int, total: float) -> None:
+        # Connects directly to MySQL
+        pass
+
+
+class OrderService:
+    def __init__(self):
+        self.db = MySQLDatabase()  # Hardwired concrete dependency!
+
+    def place_order(self, order_id: int, total: float) -> None:
+        self.db.save_order(order_id, total)`,
+            whyBad:
+              "Testing `OrderService` tries to connect to a real MySQL database, and migrating to Postgres breaks `OrderService`.",
+            goodTitle: "Follows DIP in Python (Depend on OrderRepository Abstraction)",
+            goodCode: `from abc import ABC, abstractmethod
+
+
+class OrderRepository(ABC):
+    @abstractmethod
+    def save_order(self, order_id: int, total: float) -> None:
+        pass
+
+
+class MySQLOrderRepository(OrderRepository):
+    def save_order(self, order_id: int, total: float) -> None:
+        # Execute MySQL INSERT
+        pass
+
+
+class InMemoryOrderRepository(OrderRepository):
+    def __init__(self):
+        self.saved = []
+
+    def save_order(self, order_id: int, total: float) -> None:
+        self.saved.append((order_id, total))
+
+
+class OrderService:
+    def __init__(self, repository: OrderRepository):
+        self.repository = repository  # Abstraction injected!
+
+    def place_order(self, order_id: int, total: float) -> None:
+        if total <= 0:
+            return
+        self.repository.save_order(order_id, total)`,
+            whyGood:
+              "`OrderService` is completely decoupled from MySQL and trivially testable with `InMemoryOrderRepository`.",
+            keyLines: [
+              "`OrderService` accepts `OrderRepository` in `__init__` rather than instantiating a database.",
+              "Low-level storage details depend on the business-defined abstraction."
+            ]
+          }
+        }
       }
     ],
 
     realWorldApplications: [
       {
-        context: "Payment & Notification Plugins (OCP + DIP)",
-        description: "Checkout engines define a `PaymentGateway` interface so adding Stripe, Razorpay, or PayPal only adds a new adapter module without rewriting order workflows."
+        context: "Pluggable Payment & Cloud Storage Providers (OCP + DIP)",
+        description: "E-commerce platforms define a `PaymentGateway` or `StorageProvider` interface so teams can switch from local disk to AWS S3 or add UPI payments by adding one adapter class without rewriting checkout rules."
       },
       {
-        context: "Unit Testing & Mocking (SRP + DIP)",
-        description: "Because business services depend on repository abstractions injected at runtime, tests pass fast in-memory mocks instead of requiring a live SQL server."
+        context: "Fast Automated Unit Testing (SRP + DIP)",
+        description: "Because core services accept `Repository` and `Mailer` abstractions via constructors, CI test suites inject fast in-memory fakes and verify thousands of business edge cases in seconds."
       }
     ],
 
     advantages: [
-      "Dramatically lowers change risk: adding features rarely requires editing working core code.",
-      "Makes code naturally unit-testable through dependency injection and small classes.",
-      "Clarifies boundaries between business rules and infrastructure details (DB, email, APIs).",
-      "Provides a shared design vocabulary in LLD interviews and team code reviews."
+      "Dramatically reduces change blast radius: new variants rarely alter tested core logic.",
+      "Makes code modular and unit-testable via constructor dependency injection.",
+      "Prevents brittle inheritance bugs and oversized god interfaces.",
+      "Creates clean architectural boundaries between business rules and frameworks/databases."
     ],
 
     limitations: [
-      "Over-applying SOLID on tiny scripts creates unnecessary interfaces and boilerplate ('over-engineering').",
-      "Adding abstractions too early before understanding real variation points can scatter simple logic across many files."
+      "Introducing interfaces and separate classes for trivial scripts adds unnecessary boilerplate ('over-engineering').",
+      "Premature OCP abstractions before knowing where requirements actually vary can make simple code harder to trace."
     ],
 
     tradeOffs: [
-      "**Simplicity vs Extensibility:** If a class truly only ever has one implementation (e.g., an internal math helper), do not create an interface for DIP/OCP prematurely. Apply abstractions where variation or external dependencies exist."
+      "**Simplicity vs Extensibility:** If a class truly has only one stable implementation (such as an internal math helper), do not wrap it in an abstract interface prematurely. Introduce DIP/OCP abstractions at real variation boundaries (external DBs, payment gateways, notification channels)."
     ],
 
     comparisons: [
       {
         title: "All Five SOLID Principles at a Glance",
-        headers: ["Principle", "Core Idea in One Line", "Warning Sign of Violation", "Typical Fix"],
+        headers: ["Principle", "Core Question It Answers", "Red Flag When Violated", "Refactoring Fix"],
         rows: [
-          ["SRP — Single Responsibility", "One class, one reason to change.", "God class mixing UI, DB, and business math.", "Split into cohesive single-purpose classes."],
-          ["OCP — Open/Closed", "Extend via new code, not editing old code.", "Long growing `if/else` or `switch` on type.", "Extract polymorphic interface / Strategy."],
-          ["LSP — Liskov Substitution", "Subclasses safely replace parent types.", "Subclass throws `NotSupported` or alters parent promise.", "Fix inheritance hierarchy or prefer composition."],
-          ["ISP — Interface Segregation", "Keep interfaces small and role-specific.", "Classes forced to implement empty/throwing methods.", "Split large interface into smaller focused ones."],
-          ["DIP — Dependency Inversion", "Depend on abstractions, not concrete tools.", "Business class runs `new MySQLDatabase()` inside.", "Accept abstraction via constructor injection."]
+          ["SRP — Single Responsibility", "Does this class change for only one reason/actor?", "God class mixing business math, HTML, and SQL.", "Split into focused single-purpose classes."],
+          ["OCP — Open/Closed", "Can I add a new variant without editing old code?", "Long growing `if/else` or `switch` on type strings.", "Use polymorphism / Strategy interface."],
+          ["LSP — Liskov Substitution", "Can every subclass safely replace its parent?", "Subclass throws `NotSupported` on inherited method.", "Separate capability hierarchy or use composition."],
+          ["ISP — Interface Segregation", "Does every client use all methods of this interface?", "Classes implement empty/throwing dummy methods.", "Split large interface into small capability contracts."],
+          ["DIP — Dependency Inversion", "Do business rules depend on abstractions, not concrete tools?", "Business class runs `new MySQLDatabase()` inside.", "Inject abstraction via constructor (DI)."]
         ]
       }
     ],
 
     commonMistakes: [
-      "Thinking SRP means 'a class should only have one method'—SRP means one cohesive *responsibility/actor*, which may involve several closely related methods.",
-      "Thinking OCP means 'you can never fix a bug in existing code'—OCP means designing extension points for *new variants* so normal feature growth does not rewrite core logic.",
-      "Confusing DIP (design principle: depend on abstractions) with Dependency Injection (the technique of passing dependencies from outside).",
-      "Breaking LSP with classic inheritance traps like `Square extends Rectangle` (mutating width unexpectedly changes height, breaking caller assumptions)."
+      "Thinking SRP means 'each class can only have one method'—SRP means one cohesive *responsibility/actor*, which often includes several related methods.",
+      "Thinking OCP means 'never edit existing files even to fix bugs'—OCP means designing extension points for *new variants* so routine feature growth does not rewrite working logic.",
+      "Confusing DIP (the architectural principle: depend on abstractions) with Dependency Injection (the technique of passing dependencies into a constructor).",
+      "Assuming `Square extends Rectangle` is good OOP because math says a square is a rectangle—mutating width independently breaks caller expectations on rectangles (classic LSP violation)."
     ],
 
     practiceQuestions: [
@@ -366,23 +787,23 @@ class OrderNotifier {
         category: "Conceptual",
         sourceLabel: "Practice Question — Generated From Official Syllabus",
         question: "State the Open/Closed Principle (OCP) and explain what 'open for extension, closed for modification' means.",
-        hint: "Explain adding new behavior via new classes/implementations without rewriting existing tested code."
+        hint: "Explain adding new behavior via new classes/implementations without editing already-tested core logic."
       },
       {
         marks: 5,
         difficulty: "Medium",
         category: "Application",
         sourceLabel: "Practice Question — Generated From Official Syllabus",
-        question: "Explain the Liskov Substitution Principle (LSP) with a clear violating example and its refactored fix.",
-        hint: "Show `Bird`/`Penguin` or `Rectangle`/`Square` violation and fix by separating capabilities."
+        question: "Explain the Dependency Inversion Principle (DIP) using an `OrderService` and `MySQLDatabase` example, showing before and after designs.",
+        hint: "Show `OrderService` tightly coupled to `MySQLDatabase`, explain test/migration pain, then introduce `OrderRepository` abstraction injected via constructor."
       },
       {
         marks: 5,
         difficulty: "Medium",
         category: "Comparison",
         sourceLabel: "Practice Question — Generated From Official Syllabus",
-        question: "How do the Interface Segregation Principle (ISP) and Single Responsibility Principle (SRP) differ yet complement each other?",
-        hint: "SRP focuses on class cohesion (one reason to change); ISP focuses on client-facing interface size (no forced unused methods)."
+        question: "Explain the Liskov Substitution Principle (LSP) with a clear violating example and its refactored fix.",
+        hint: "Use `Bird`/`Penguin` or `Rectangle`/`Square`, explain why runtime assumptions break, and fix by separating capabilities."
       },
       {
         marks: 10,
@@ -390,7 +811,7 @@ class OrderNotifier {
         category: "Application",
         sourceLabel: "Practice Question — Generated From Official Syllabus",
         question: "Explain all five SOLID principles with suitable real-world examples showing bad design versus improved design for each.",
-        hint: "Walk through SRP, OCP, LSP, ISP, DIP systematically with definitions, bad vs good code/structure, and diagram."
+        hint: "Walk through SRP, OCP, LSP, ISP, and DIP systematically with scenarios, bad vs good code snippets, and a class diagram."
       }
     ],
 
@@ -401,7 +822,7 @@ class OrderNotifier {
         {
           question: "What does the Single Responsibility Principle (SRP) state?",
           answer:
-            "SRP states that **a class or module should have one, and only one, reason to change**, meaning it should encapsulate a single cohesive responsibility rather than mixing unrelated concerns like business logic, formatting, and database persistence."
+            "SRP states that **a class or module should have one, and only one, reason to change**, meaning it encapsulates one cohesive responsibility rather than mixing business rules, formatting, and database code."
         },
         {
           question: "State the Dependency Inversion Principle (DIP).",
@@ -410,63 +831,63 @@ class OrderNotifier {
         }
       ],
       fiveMark: `**Overview of SOLID:**
-SOLID is a set of five object-oriented design principles introduced to build maintainable, loosely coupled, and extensible software systems:
+SOLID represents five object-oriented design principles that make software modular, loosely coupled, and safe to extend:
 
-1. **S — Single Responsibility Principle (SRP):** A class should have only one reason to change. *Example:* Separate \`InvoiceCalculator\` from \`InvoiceRepository\`.
-2. **O — Open/Closed Principle (OCP):** Software entities should be open for extension but closed for modification. *Example:* Add a new \`UpiPayment\` class implementing \`PaymentProcessor\` instead of editing \`if/else\` blocks in \`Checkout\`.
-3. **L — Liskov Substitution Principle (LSP):** Subtypes must be safely substitutable for their base types without breaking correctness. *Example:* Do not force \`Penguin\` to inherit \`fly()\` from \`Bird\`.
-4. **I — Interface Segregation Principle (ISP):** Clients must not be forced to depend on methods they do not use. *Example:* Split \`Machine\` into \`Printer\` and \`Scanner\`.
-5. **D — Dependency Inversion Principle (DIP):** Depend on abstractions rather than concrete classes. *Example:* Pass a \`Database\` interface into \`UserService\` instead of hardcoding \`MySQLDatabase\`.`,
+1. **S — Single Responsibility Principle (SRP):** A class should have only one reason to change. *Example:* Separate \`GradeCalculator\` from \`StudentRepository\` and \`ReportFormatter\`.
+2. **O — Open/Closed Principle (OCP):** Open for extension, closed for modification. *Example:* Add a new \`UpiProcessor\` class implementing \`PaymentProcessor\` instead of editing \`if/else\` chains in \`CheckoutService\`.
+3. **L — Liskov Substitution Principle (LSP):** Subtypes must safely substitute for base types without breaking correctness. *Example:* Separate \`FlyingBird\` from \`Bird\` so \`Penguin\` is never forced to inherit \`fly()\`.
+4. **I — Interface Segregation Principle (ISP):** Clients must not depend on unused methods. *Example:* Split \`OfficeMachine\` into \`Printable\` and \`Scannable\`.
+5. **D — Dependency Inversion Principle (DIP):** Both high-level logic and low-level details depend on abstractions. *Example:* Inject \`OrderRepository\` into \`OrderService\` instead of instantiating \`MySQLDatabase\` directly.`,
       tenMark: `**1. Introduction:**
-As object-oriented applications grow, tightly coupled classes become rigid and fragile. **SOLID** defines five complementary principles that keep modules cohesive, extensible, and safe to refactor.
+When object-oriented systems grow, tightly coupled classes make every change risky. **SOLID** provides five design rules that isolate change, allow safe extensibility, and enable independent testing.
 
-**2. Detailed Explanation With Bad vs Improved Designs:**
+**2. Five Principles With Bad vs Improved Designs:**
 
-- **S — Single Responsibility Principle (SRP):** A class should own one responsibility (one actor/reason to change).
-  - *Bad:* \`Report\` calculates marks, builds HTML, and runs SQL inserts.
-  - *Good:* Split into \`GradeCalculator\`, \`ReportFormatter\`, and \`StudentRepository\`.
+- **S — Single Responsibility Principle (SRP):** One cohesive reason to change.
+  - *Bad:* \`StudentReport\` computes grades, formats HTML, and runs SQL queries.
+  - *Good:* Split into \`GradeCalculator\`, \`ReportHtmlFormatter\`, and \`StudentRepository\`.
 
 - **O — Open/Closed Principle (OCP):** Open for extension, closed for modification.
-  - *Bad:* \`calculateDiscount(type)\` uses an expanding \`if/else\` chain for \`REGULAR\`, \`PREMIUM\`, \`VIP\`.
-  - *Good:* Define \`DiscountRule.apply(amount)\` and pass \`VipDiscount\`, \`StudentDiscount\`, etc., without modifying \`calculateDiscount\`.
+  - *Bad:* \`DiscountCalculator\` uses an expanding \`if/else\` ladder for \`REGULAR\`, \`PREMIUM\`, \`STUDENT\`.
+  - *Good:* Define \`DiscountRule\` abstraction and create separate subclasses (\`StudentDiscount\`) without modifying \`DiscountCalculator\`.
 
-- **L — Liskov Substitution Principle (LSP):** Subclasses must preserve parent behavioral contracts.
+- **L — Liskov Substitution Principle (LSP):** Subclasses must uphold parent behavioral contracts.
   - *Bad:* \`Penguin extends Bird\` throws an exception inside \`fly()\`, crashing callers expecting any \`Bird\` to fly.
-  - *Good:* Separate \`FlyingBird\` (with \`fly()\`) from base \`Bird\`.
+  - *Good:* Introduce \`FlyingBird\` for flying species while \`Penguin\` extends base \`Bird\`.
 
-- **I — Interface Segregation Principle (ISP):** Prefer small, focused interfaces over one fat interface.
-  - *Bad:* \`SmartDevice\` requires \`print()\`, \`scan()\`, and \`fax()\` even for a basic printer.
+- **I — Interface Segregation Principle (ISP):** Prefer small, role-specific interfaces.
+  - *Bad:* \`OfficeMachine\` forces \`BasicPrinter\` to implement dummy \`scan()\` and \`fax()\` methods.
   - *Good:* Split into \`Printable\`, \`Scannable\`, and \`Faxable\`.
 
-- **D — Dependency Inversion Principle (DIP):** High-level business logic and low-level details both depend on abstractions.
-  - *Bad:* \`OrderService\` creates \`new StripeClient()\` directly inside its method.
-  - *Good:* \`OrderService\` accepts a \`PaymentGateway\` abstraction via constructor injection.
+- **D — Dependency Inversion Principle (DIP):** High-level modules depend on abstractions rather than concrete low-level modules.
+  - *Bad:* \`OrderService\` directly instantiates \`new MySQLDatabase()\` inside its methods.
+  - *Good:* \`OrderService\` accepts an \`OrderRepository\` interface via its constructor, while \`MySQLOrderRepository\` and \`InMemoryOrderRepository\` implement it.
 
-**3. Architecture Flow:**
-\`CheckoutService (High-Level)\` → \`PaymentGateway (Interface)\` ← \`StripeGateway / UpiGateway (Low-Level Details)\`
+**3. Dependency Structure (Draw in Exam):**
+\`OrderService (High-Level)\` → \`OrderRepository (Interface)\` ← \`MySQLOrderRepository (Low-Level Detail)\`
 
 **4. Conclusion:**
-Applying SOLID together prevents code rot, enables safe feature extension, simplifies unit testing, and forms the foundation for design patterns like Strategy, Factory, Decorator, and Adapter.`
+Applying SOLID together prevents rigid code rot, simplifies unit testing, and sets the architectural foundation for GoF design patterns.`
     },
 
     quickRevision: {
       oneMinuteSummary:
-        "**S**RP: one job/actor per class. **O**CP: extend via new classes, don't edit old `if/else` chains. **L**SP: child classes never break parent promises. **I**SP: many small interfaces beat one fat interface. **D**IP: depend on abstractions (interfaces), not concrete tools.",
+        "**S**RP: one cohesive job/actor per class. **O**CP: extend with new classes, don't edit tested `if/else` chains. **L**SP: subclasses honor parent contracts without surprise errors. **I**SP: split fat interfaces into lean role contracts. **D**IP: inject abstractions into business services instead of hardwiring concrete databases/SDKs.",
       keyDefinitions: [
-        { term: "SRP", definition: "One class, one cohesive responsibility / reason to change." },
-        { term: "OCP", definition: "Open for extension, closed for modification." },
-        { term: "LSP", definition: "Subclasses must be safely usable wherever parent types are expected." },
-        { term: "ISP", definition: "Do not force classes to depend on methods they do not use." },
-        { term: "DIP", definition: "High-level logic and low-level implementations both depend on abstractions." }
+        { term: "SRP", definition: "A class should have only one cohesive responsibility / reason to change." },
+        { term: "OCP", definition: "Software entities should be open for extension but closed for modification." },
+        { term: "LSP", definition: "Subtypes must safely substitute for base types without violating expected behavior." },
+        { term: "ISP", definition: "Clients should not be forced to depend on interface methods they do not use." },
+        { term: "DIP", definition: "High-level and low-level modules should both depend on abstractions." }
       ],
       keyPoints: [
-        "SRP isolates change impact; OCP + DIP allow plugging in new implementations safely.",
-        "Throwing `NotImplementedError` in a subclass method is a classic LSP or ISP red flag.",
-        "DIP is a design rule; Dependency Injection is the wiring mechanism that supplies the dependency."
+        "SRP shrinks blast radius; OCP + DIP allow plug-and-play extensions and mocking.",
+        "Throwing `NotImplementedError` inside an inherited method signals an LSP or ISP violation.",
+        "DIP is the design rule (depend on abstractions); Dependency Injection is the wiring pattern."
       ],
       keyDifferences: [
-        "SRP vs ISP: SRP applies to class implementation responsibilities; ISP applies to the contract exposed to clients.",
-        "OCP vs Strategy Pattern: OCP is the design goal; Strategy/polymorphism is a common way to achieve it."
+        "SRP vs ISP: SRP organizes class implementation responsibilities; ISP keeps client-facing interface contracts small.",
+        "OCP vs Strategy Pattern: OCP is the design goal; Strategy/polymorphism is a common implementation mechanism."
       ]
     },
 
@@ -474,17 +895,17 @@ Applying SOLID together prevents code rot, enables safe feature extension, simpl
       {
         title: "Agile Software Development, Principles, Patterns, and Practices",
         publisher: "Robert C. Martin (Prentice Hall)",
-        note: "Primary text introducing and compiling the five SOLID principles."
+        note: "Primary reference compiling and explaining all five SOLID principles."
       },
       {
         title: "Clean Architecture: A Craftsman's Guide to Software Structure and Design",
         publisher: "Robert C. Martin (Pearson)",
-        note: "Chapter-by-chapter explanation of SRP, OCP, LSP, ISP, and DIP at module/component level."
+        note: "Detailed architectural discussion of SRP, OCP, LSP, ISP, and DIP."
       },
       {
         title: "A Behavioral Notion of Subtyping (1994)",
         publisher: "Barbara H. Liskov & Jeannette M. Wing (ACM TOPLAS)",
-        note: "Foundational computer science paper defining the Liskov Substitution Principle."
+        note: "Foundational paper defining behavioral subtyping (LSP)."
       }
     ]
   },

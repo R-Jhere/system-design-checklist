@@ -112,9 +112,9 @@ export default function DashboardPage({ completed, onToggleTopic, onReplaceCompl
           <div className="hero-tags">
             <span>05 UNITS</span>
             <span>{total} TOPICS</span>
-            <span>{READY_TOPIC_IDS.length} PILOT LESSONS READY</span>
-            <a className="hero-sample-tag" href={topicHref("unit-1-2")}>
-              <BookOpen size={12} /> PILOT 1: CLEAN CODING
+            <span>{READY_TOPIC_IDS.length}/{total} LESSONS READY</span>
+            <a className="hero-sample-tag" href={topicHref("unit-1-0")}>
+              <BookOpen size={12} /> START: UNIT 01
             </a>
           </div>
         </div>

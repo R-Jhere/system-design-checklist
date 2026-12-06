@@ -7,6 +7,7 @@ import Topbar from "../components/layout/Topbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import MermaidDiagram from "../components/common/MermaidDiagram.jsx";
 import CodeBlock from "../components/common/CodeBlock.jsx";
+import MultiLangCodeBlock from "../components/common/MultiLangCodeBlock.jsx";
 import LessonSection from "../components/learning/LessonSection.jsx";
 import BadVsGoodCard from "../components/learning/BadVsGoodCard.jsx";
 import { CaseStudyWalkthroughView, WorkedSubCasesView } from "../components/learning/CaseStudyView.jsx";
@@ -16,7 +17,7 @@ import TopicNavFooter from "../components/learning/TopicNavFooter.jsx";
 import { getAdjacentTopics, getTopicMeta, getUnitById } from "../content/units.js";
 import { getCachedTopicContent, hasTopicContent, loadTopicContent } from "../content/topics/index.js";
 import { dashboardHref, topicHref, unitHref } from "../utils/router.js";
-import { FormattedText } from "../utils/formatText.jsx";
+import { FormattedText, InlineText } from "../utils/formatText.jsx";
 
 export default function TopicPage({ topicId, completed, onToggleTopic }) {
   const meta = getTopicMeta(topicId);
@@ -81,7 +82,9 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
     );
   }
 
-  const sec = content?.sections || null;
+  const activeContent = content?.id === topicId ? content : getCachedTopicContent(topicId);
+  const isLoading = Boolean(hasLesson && !activeContent && !loadError);
+  const sec = activeContent?.sections || null;
 
   const hasIntro = Boolean(sec?.introduction?.summary || sec?.introduction?.learningObjectives?.length || sec?.prerequisites?.length);
   const hasWhyNeeded = Boolean(sec?.whyNeeded?.problem || sec?.whyNeeded?.solution);
@@ -89,14 +92,19 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
   const hasExplanation = Boolean(sec?.simpleExplanation || sec?.formalDefinition);
   const hasHowItWorks = Boolean(sec?.howItWorks?.length);
   const hasDiagrams = Boolean(sec?.diagrams?.length);
-  const hasPractical = Boolean(sec?.practicalExample?.scenario || sec?.practicalExample?.walkthrough || sec?.practicalExample?.codeExamples?.length);
+  const hasPractical = Boolean(
+    sec?.practicalExample?.scenario ||
+      sec?.practicalExample?.walkthrough ||
+      sec?.practicalExample?.codeExamples?.length ||
+      sec?.practicalExample?.multiLangExamples?.length
+  );
   const hasBadVsGood = Boolean(sec?.badVsGoodExamples?.length);
   const hasCaseStudy = Boolean(sec?.caseStudyWalkthrough || sec?.workedSubCases?.length);
   const hasRealWorld = Boolean(sec?.realWorldApplications?.length);
   const hasTradeOffs = Boolean(sec?.advantages?.length || sec?.limitations?.length || sec?.tradeOffs?.length || sec?.comparisons?.length);
   const hasMistakes = Boolean(sec?.commonMistakes?.length);
   const hasExamPrep = Boolean(sec?.practiceQuestions?.length || sec?.examAnswers || sec?.pyqs);
-  const hasRevision = Boolean(sec?.quickRevision || sec?.references?.length || content?.relatedTopics?.length);
+  const hasRevision = Boolean(sec?.quickRevision || sec?.references?.length || activeContent?.relatedTopics?.length);
 
   const sectionLinks = sec
     ? [
@@ -133,16 +141,16 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
         <div className="topic-hero-main">
           <div className="topic-meta-pills">
             <span className="meta-chip">UNIT {unit.number} · TOPIC {meta.indexInUnit + 1}/{unit.topics.length}</span>
-            {content?.difficulty && <span className="meta-chip">{content.difficulty.toUpperCase()}</span>}
-            {content?.estimatedMinutes && (
-              <span className="meta-chip"><Clock size={12} /> {content.estimatedMinutes} MIN</span>
+            {activeContent?.difficulty && <span className="meta-chip">{activeContent.difficulty.toUpperCase()}</span>}
+            {activeContent?.estimatedMinutes && (
+              <span className="meta-chip"><Clock size={12} /> {activeContent.estimatedMinutes} MIN</span>
             )}
             <span className="meta-chip mono-id">{meta.id}</span>
           </div>
           <h1>{meta.title}</h1>
-          {content?.syllabusAlignment?.length > 0 && (
+          {activeContent?.syllabusAlignment?.length > 0 && (
             <div className="syllabus-tags">
-              {content.syllabusAlignment.map((item, idx) => (
+              {activeContent.syllabusAlignment.map((item, idx) => (
                 <span className="syllabus-tag" key={idx}>TCS504: {item}</span>
               ))}
             </div>
@@ -161,7 +169,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
 
       <div className="topic-layout">
         <div className="topic-main-col">
-          {loading ? (
+          {isLoading ? (
             <LessonSection id="lesson-loading" kicker="LOADING" title="Loading Lesson Module">
               <p className="muted-note">Preparing structured notes, diagrams, and exam prep...</p>
             </LessonSection>
@@ -179,7 +187,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                     <div className="callout-box accent-yellow">
                       <strong><Target size={15} /> What You Will Learn</strong>
                       <ul className="lesson-list">
-                        {sec.introduction.learningObjectives.map((obj, idx) => <li key={idx}>{obj}</li>)}
+                        {sec.introduction.learningObjectives.map((obj, idx) => <li key={idx}><InlineText text={obj} /></li>)}
                       </ul>
                     </div>
                   )}
@@ -191,9 +199,9 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                         {sec.prerequisites.map((req, idx) => (
                           <li key={idx}>
                             {typeof req === "string" ? (
-                              req
+                              <InlineText text={req} />
                             ) : (
-                              <><strong>{req.topic}:</strong> {req.reason}</>
+                              <><strong>{req.topic}:</strong> <InlineText text={req.reason} /></>
                             )}
                           </li>
                         ))}
@@ -259,7 +267,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                       <li className="mechanism-step" key={idx}>
                         <span className="step-num">{String(idx + 1).padStart(2, "0")}</span>
                         <div>
-                          <strong>{item.step}</strong>
+                          <strong><InlineText text={item.step} /></strong>
                           <FormattedText text={item.detail} />
                         </div>
                       </li>
@@ -273,10 +281,11 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                   <div className="diagrams-stack">
                     {sec.diagrams.map((diag, idx) => (
                       <MermaidDiagram
-                        key={idx}
+                        key={`${topicId}-${idx}`}
                         chart={diag.chart}
                         title={diag.title || `${meta.title} Diagram ${idx + 1}`}
                         caption={diag.caption}
+                        walkthrough={diag.walkthrough}
                       />
                     ))}
                   </div>
@@ -297,6 +306,15 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                       <FormattedText text={sec.practicalExample.walkthrough} />
                     </div>
                   )}
+                  {sec.practicalExample?.multiLangExamples?.map((ex, idx) => (
+                    <MultiLangCodeBlock
+                      key={`ml-${idx}`}
+                      title={ex.title}
+                      description={ex.description}
+                      languages={ex.languages}
+                      languageNote={ex.languageNote}
+                    />
+                  ))}
                   {sec.practicalExample?.codeExamples?.map((ex, idx) => (
                     <CodeBlock
                       key={idx}
@@ -332,7 +350,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                     {sec.realWorldApplications.map((app, idx) => (
                       <div className="component-card" key={idx}>
                         <strong><Compass size={14} /> {app.context}</strong>
-                        <p>{app.description}</p>
+                        <p><InlineText text={app.description} /></p>
                       </div>
                     ))}
                   </div>
@@ -347,7 +365,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                         <div className="pros-box">
                           <h3>Advantages</h3>
                           <ul className="lesson-list">
-                            {sec.advantages.map((item, idx) => <li key={idx}>{item}</li>)}
+                            {sec.advantages.map((item, idx) => <li key={idx}><InlineText text={item} /></li>)}
                           </ul>
                         </div>
                       )}
@@ -355,7 +373,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                         <div className="cons-box">
                           <h3>Limitations</h3>
                           <ul className="lesson-list">
-                            {sec.limitations.map((item, idx) => <li key={idx}>{item}</li>)}
+                            {sec.limitations.map((item, idx) => <li key={idx}><InlineText text={item} /></li>)}
                           </ul>
                         </div>
                       )}
@@ -366,7 +384,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                     <div className="callout-box accent-yellow">
                       <strong>Engineering Trade-Offs</strong>
                       <ul className="lesson-list">
-                        {sec.tradeOffs.map((t, idx) => <li key={idx}>{t}</li>)}
+                        {sec.tradeOffs.map((t, idx) => <li key={idx}><InlineText text={t} /></li>)}
                       </ul>
                     </div>
                   )}
@@ -385,7 +403,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                             {table.rows.map((row, rIdx) => (
                               <tr key={rIdx}>
                                 {row.map((cell, cIdx) => (
-                                  <td key={cIdx}>{cIdx === 0 ? <strong>{cell}</strong> : cell}</td>
+                                  <td key={cIdx}>{cIdx === 0 ? <strong><InlineText text={cell} /></strong> : <InlineText text={cell} />}</td>
                                 ))}
                               </tr>
                             ))}
@@ -403,7 +421,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                     {sec.commonMistakes.map((item, idx) => (
                       <li key={idx}>
                         <AlertCircle size={16} />
-                        <span>{item}</span>
+                        <span><InlineText text={item} /></span>
                       </li>
                     ))}
                   </ul>
@@ -436,7 +454,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                         {sec.quickRevision.keyDefinitions.map((def, idx) => (
                           <div className="key-def-card" key={idx}>
                             <strong>{def.term}</strong>
-                            <p>{def.definition}</p>
+                            <p><InlineText text={def.definition} /></p>
                           </div>
                         ))}
                       </div>
@@ -447,7 +465,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                     <div className="sub-block">
                       <h3>Key Takeaways</h3>
                       <ul className="revision-bullets">
-                        {sec.quickRevision.keyPoints.map((item, idx) => <li key={idx}>{item}</li>)}
+                        {sec.quickRevision.keyPoints.map((item, idx) => <li key={idx}><InlineText text={item} /></li>)}
                       </ul>
                     </div>
                   )}
@@ -456,7 +474,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                     <div className="sub-block">
                       <h3>Important Differences</h3>
                       <ul className="lesson-list">
-                        {sec.quickRevision.keyDifferences.map((item, idx) => <li key={idx}>{item}</li>)}
+                        {sec.quickRevision.keyDifferences.map((item, idx) => <li key={idx}><InlineText text={item} /></li>)}
                       </ul>
                     </div>
                   )}
@@ -472,7 +490,7 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                               <span className="ref-publisher"> — {ref.publisher}</span>
                             )}
                             {typeof ref !== "string" && ref.note && (
-                              <p className="ref-note">{ref.note}</p>
+                              <p className="ref-note"><InlineText text={ref.note} /></p>
                             )}
                           </li>
                         ))}
@@ -480,11 +498,11 @@ export default function TopicPage({ topicId, completed, onToggleTopic }) {
                     </div>
                   )}
 
-                  {content?.relatedTopics?.length > 0 && (
+                  {activeContent?.relatedTopics?.length > 0 && (
                     <div className="sub-block">
                       <h3>Connected Topics</h3>
                       <div className="related-pills">
-                        {content.relatedTopics.map((relId) => {
+                        {activeContent.relatedTopics.map((relId) => {
                           const rel = getTopicMeta(relId);
                           if (!rel) return null;
                           return (

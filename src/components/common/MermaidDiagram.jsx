@@ -1,9 +1,11 @@
 import React, { useEffect, useId, useState } from "react";
 import { AlertTriangle, Code2, Eye } from "lucide-react";
+import { InlineText } from "../../utils/formatText.jsx";
 
 let mermaidPromise = null;
 let mermaidInitialized = false;
 let renderSeq = 0;
+let renderQueue = Promise.resolve();
 
 async function getMermaid() {
   if (!mermaidPromise) {
@@ -17,37 +19,67 @@ async function getMermaid() {
       theme: "base",
       themeVariables: {
         fontFamily: "'Space Grotesk', sans-serif",
-        fontSize: "14px",
+        fontSize: "15px",
+        darkMode: false,
+        background: "#fffdf6",
+        mainBkg: "#ffffff",
+        secondBkg: "#fff4b8",
+        nodeBkg: "#ffffff",
+        nodeBorder: "#171717",
         primaryColor: "#ffe45c",
         primaryTextColor: "#171717",
         primaryBorderColor: "#171717",
-        lineColor: "#171717",
-        secondaryColor: "#8bcfff",
+        secondaryColor: "#cfeaff",
         secondaryTextColor: "#171717",
         secondaryBorderColor: "#171717",
-        tertiaryColor: "#baf28e",
+        tertiaryColor: "#d9f8c4",
         tertiaryTextColor: "#171717",
         tertiaryBorderColor: "#171717",
-        background: "#fff9e9",
-        mainBkg: "#ffffff",
-        nodeBorder: "#171717",
-        clusterBkg: "#fff9e9",
+        lineColor: "#171717",
+        textColor: "#171717",
+        clusterBkg: "#fff6d6",
         clusterBorder: "#171717",
-        edgeLabelBackground: "#fff9e9"
+        edgeLabelBackground: "#ffe45c",
+        classText: "#171717",
+        actorBkg: "#ffe45c",
+        actorBorder: "#171717",
+        actorTextColor: "#171717",
+        actorLineColor: "#171717",
+        signalColor: "#171717",
+        signalTextColor: "#171717",
+        labelBoxBkgColor: "#fff4b8",
+        labelBoxBorderColor: "#171717",
+        labelTextColor: "#171717",
+        noteBkgColor: "#cfeaff",
+        noteBorderColor: "#171717",
+        noteTextColor: "#171717",
+        activationBkgColor: "#baf28e",
+        activationBorderColor: "#171717"
       },
       flowchart: {
         useMaxWidth: true,
         htmlLabels: true,
+        nodeSpacing: 36,
+        rankSpacing: 46,
+        padding: 16,
         curve: "basis"
       },
       sequence: {
-        useMaxWidth: true
+        useMaxWidth: true,
+        diagramMarginX: 20,
+        diagramMarginY: 16,
+        actorMargin: 50,
+        boxMargin: 10,
+        messageMargin: 38,
+        mirrorActors: false
       },
       class: {
-        useMaxWidth: true
+        useMaxWidth: true,
+        padding: 16
       },
       er: {
-        useMaxWidth: true
+        useMaxWidth: true,
+        layoutDirection: "TB"
       }
     });
     mermaidInitialized = true;
@@ -55,7 +87,12 @@ async function getMermaid() {
   return mermaid;
 }
 
-export default function MermaidDiagram({ chart, title = "Architecture Diagram", caption }) {
+export default function MermaidDiagram({
+  chart,
+  title = "Architecture Diagram",
+  caption,
+  walkthrough = ""
+}) {
   const reactId = useId();
   const safeId = `mermaid-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [svg, setSvg] = useState("");
@@ -73,7 +110,9 @@ export default function MermaidDiagram({ chart, title = "Architecture Diagram", 
 
     const renderId = `${safeId}-${++renderSeq}`;
 
-    getMermaid()
+    renderQueue = renderQueue
+      .catch(() => {})
+      .then(() => getMermaid())
       .then((mermaid) => mermaid.render(renderId, chart.trim()))
       .then((result) => {
         if (!cancelled) {
@@ -126,7 +165,12 @@ export default function MermaidDiagram({ chart, title = "Architecture Diagram", 
         <div className="mermaid-loading">Rendering diagram...</div>
       )}
 
-      {caption && <figcaption className="mermaid-caption">{caption}</figcaption>}
+      {(caption || walkthrough) && (
+        <figcaption className="mermaid-caption">
+          {caption && <div><strong>What this shows:</strong> <InlineText text={caption} /></div>}
+          {walkthrough && <div className="mermaid-walkthrough"><InlineText text={walkthrough} /></div>}
+        </figcaption>
+      )}
     </figure>
   );
 }
